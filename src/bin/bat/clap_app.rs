@@ -253,7 +253,8 @@ pub fn build_app(interactive_output: bool) -> Command {
                      (objdump, llvm-objdump, gdb, IDA listings). Possible values:\n  \
                      * auto: jump arrows next to the code, for input detected as assembly (default)\n  \
                      * gutter: jump arrows, also for input not detected as assembly\n  \
-                     * graph: one graph of boxed basic blocks per function\n  \
+                     * graph: one graph of boxed basic blocks per function, at full width \
+                     (long lines are not wrapped, scroll sideways in the pager)\n  \
                      * never: plain output",
                 ),
         )

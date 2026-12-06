@@ -77,7 +77,8 @@ Options:
           Possible values:
             * auto: jump arrows next to the code, for input detected as assembly (default)
             * gutter: jump arrows, also for input not detected as assembly
-            * graph: one graph of boxed basic blocks per function
+            * graph: one graph of boxed basic blocks per function, at full width (long lines are not
+            wrapped, scroll sideways in the pager)
             * never: plain output
 
   -S, --chop-long-lines

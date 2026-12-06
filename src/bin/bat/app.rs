@@ -409,6 +409,10 @@ impl App {
                         Some("character") => WrappingMode::Character,
                         Some("word") => WrappingMode::Word,
                         Some("never") => WrappingMode::NoWrapping(true),
+                        // Graphs are drawn at full width and scrolled sideways.
+                        Some("auto") | None if self.flow_graph_requested() => {
+                            WrappingMode::NoWrapping(true)
+                        }
                         Some("auto") | None => {
                             if self.interactive_output || maybe_term_width.is_some() {
                                 if style_components.plain() && maybe_term_width.is_none() {
@@ -579,6 +583,10 @@ impl App {
             }
         }
         Ok(file_input)
+    }
+
+    fn flow_graph_requested(&self) -> bool {
+        self.matches.get_one::<String>("flow").map(|s| s.as_str()) == Some("graph")
     }
 
     fn forced_style_components(&self) -> Option<StyleComponents> {

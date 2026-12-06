@@ -567,14 +567,12 @@ impl<'a> InteractivePrinter<'a> {
                     .join(" ")
             )
         };
-        let prefix_width: usize = self.decorations.iter().map(|d| d.width() + 1).sum();
-        let width = self.config.term_width.saturating_sub(prefix_width).max(20);
         let styles = self.flow_styles;
         let colored = self.config.colored_output;
         let Some(graph) = self.flow_graph.as_mut() else {
             return Ok(());
         };
-        match graph.render(fi, &styles, colored, width) {
+        match graph.render(fi, &styles, colored) {
             Rendered::Graph(rows) => {
                 if rows.is_empty() {
                     return Ok(());

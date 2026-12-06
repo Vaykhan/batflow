@@ -114,7 +114,8 @@ assembler source or disassembler output (objdump, llvm\-objdump, gdb, IDA listin
 Possible values: \fBauto\fR (default) draws jump arrows next to the code for input detected
 as assembly; \fBgutter\fR draws jump arrows also for input not detected as assembly;
 \fBgraph\fR draws one graph of boxed basic blocks per function, like the graph views of
-IDA and Ghidra; \fBnever\fR prints plain output. Conditional jumps are green when taken and
+IDA and Ghidra, with every line shown in full: long lines are not wrapped, and wide graphs
+are scrolled sideways in the pager; \fBnever\fR prints plain output. Conditional jumps are green when taken and
 red when not taken; unconditional jumps are cyan.
 .HP
 \fB\-S\fR, \fB\-\-chop\-long\-lines\fR

@@ -65,6 +65,10 @@ Each function becomes a graph of basic blocks. Taken branches are green, fall-th
 conditional branch red, other edges cyan. Loops run back up on the right. How a block leaves
 the function is noted on its border (`⇢ tail call`, `⇢ indirect`, `✕ abort`).
 
+Every instruction is shown in full, so a box is as wide as its longest line. Graphs wider than
+the terminal are not wrapped: they open in `less` with long lines chopped, and `→`/`←` scroll
+sideways. If you set your own pager arguments (`BAT_PAGER`, `--pager`), include `-S` for this.
+
 ```
    1     .text
    2     .globl  sum

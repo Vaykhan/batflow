@@ -119,7 +119,6 @@ pub(crate) fn render(
     lines: &[Spans],
     styles: &FlowStyles,
     colored: bool,
-    max_width: usize,
 ) -> Option<Vec<String>> {
     let contents: Vec<BlockContent> = func
         .blocks
@@ -148,23 +147,19 @@ pub(crate) fn render(
         })
         .collect();
 
+    // Boxes are as wide as their longest line: nothing is cut off. Graphs
+    // wider than the terminal are scrolled sideways in the pager.
     let natural_max = contents
         .iter()
         .map(|c| c.natural)
         .max()
         .unwrap_or(MIN_INNER);
-    let mut cap = natural_max.min(max_width.saturating_sub(4)).max(MIN_INNER);
-    loop {
-        let canvas = layout(func, &contents, styles, cap)?;
-        if canvas.width <= max_width || cap <= 24 {
-            return Some(
-                (0..canvas.height)
-                    .map(|y| canvas.render_row(y, colored))
-                    .collect(),
-            );
-        }
-        cap = (cap * 3 / 4).max(24).min(cap - 1);
-    }
+    let canvas = layout(func, &contents, styles, natural_max)?;
+    Some(
+        (0..canvas.height)
+            .map(|y| canvas.render_row(y, colored))
+            .collect(),
+    )
 }
 
 fn layout(
@@ -744,7 +739,7 @@ mod tests {
         let a = analyze(&lines, None);
         let f = &a.functions[0];
         assert_eq!(f.blocks.len(), 5);
-        let rows = render(f, &spans[f.first_line..], &FlowStyles::plain(), false, 200).unwrap();
+        let rows = render(f, &spans[f.first_line..], &FlowStyles::plain(), false).unwrap();
         let text = rows.join("\n");
         // every block is drawn, with arrows into the targets
         for needle in [

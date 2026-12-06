@@ -226,13 +226,7 @@ impl GraphView {
     }
 
     /// Draws function `fi` from the collected lines: a title row followed by the graph.
-    pub(crate) fn render(
-        &mut self,
-        fi: usize,
-        styles: &FlowStyles,
-        colored: bool,
-        width: usize,
-    ) -> Rendered {
+    pub(crate) fn render(&mut self, fi: usize, styles: &FlowStyles, colored: bool) -> Rendered {
         let lines = std::mem::take(&mut self.pending);
         self.current = None;
         if !std::mem::take(&mut self.pending_in_range) {
@@ -282,7 +276,7 @@ impl GraphView {
                 }
             })
             .collect();
-        match graph::render(&f, &shown, styles, colored, width) {
+        match graph::render(&f, &shown, styles, colored) {
             Some(graph) => {
                 rows.extend(graph);
                 Rendered::Graph(rows)
