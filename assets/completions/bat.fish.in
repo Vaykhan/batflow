@@ -121,6 +121,13 @@ set -l wrap_opts '
     word\t
 '
 
+set -l flow_opts '
+    auto\t"jump arrows for assembly (default)"
+    gutter\t"jump arrows for any input"
+    graph\t"graph of basic blocks per function"
+    never\t
+'
+
 # While --tabs theoretically takes any number, most people should be OK with these.
 # Specifying a list lets us explain what 0 does.
 set -l tabs_opts '
@@ -246,6 +253,8 @@ complete -c $bat -s u -l unbuffered -d "Enable unbuffered input reading for stre
 complete -c $bat -s V -l version -f -d "Show version information" -n __fish_is_first_arg
 
 complete -c $bat -l wrap -x -a "$wrap_opts" -d "Text-wrapping mode" -n __bat_no_excl_args
+
+complete -c $bat -l flow -x -a "$flow_opts" -d "Show control flow of assembly" -n __bat_no_excl_args
 
 # Sub-command 'cache' completions
 ## Completion of the 'cache' command itself is removed for better UX

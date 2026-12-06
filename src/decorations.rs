@@ -164,3 +164,42 @@ impl Decoration for GridBorderDecoration {
         self.cached.width
     }
 }
+
+/// Jump arrows of the flow view, drawn between the grid and the code.
+pub(crate) struct FlowGutterDecoration {
+    gutter: crate::flow::Gutter,
+}
+
+impl FlowGutterDecoration {
+    pub(crate) fn new(gutter: crate::flow::Gutter) -> Self {
+        FlowGutterDecoration { gutter }
+    }
+}
+
+impl Decoration for FlowGutterDecoration {
+    fn generate(
+        &self,
+        _line_number: usize,
+        continuation: bool,
+        printer: &InteractivePrinter,
+    ) -> DecorationText {
+        let row = printer.flow_line;
+        let text = if continuation {
+            self.gutter.continuation(row)
+        } else {
+            self.gutter.row(row)
+        };
+        DecorationText {
+            width: self.gutter.width,
+            text: if text.is_empty() {
+                self.gutter.blank()
+            } else {
+                text.to_string()
+            },
+        }
+    }
+
+    fn width(&self) -> usize {
+        self.gutter.width
+    }
+}

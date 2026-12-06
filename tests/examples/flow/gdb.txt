@@ -1,0 +1,13 @@
+Dump of assembler code for function sum:
+   0x0000000000001190 <+0>:	test   esi,esi
+   0x0000000000001192 <+2>:	jle    0x11b0 <sum+32>
+   0x0000000000001194 <+4>:	lea    rdx,[rdi+rsi*4]
+   0x0000000000001198 <+8>:	xor    eax,eax
+=> 0x000000000000119a <+10>:	add    eax,DWORD PTR [rdi]
+   0x000000000000119c <+12>:	add    rdi,0x4
+   0x00000000000011a0 <+16>:	cmp    rdi,rdx
+   0x00000000000011a3 <+19>:	jne    0x119a <sum+10>
+   0x00000000000011a5 <+21>:	ret
+   0x00000000000011b0 <+32>:	xor    eax,eax
+   0x00000000000011b2 <+34>:	ret
+End of assembler dump.

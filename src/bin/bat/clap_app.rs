@@ -237,6 +237,25 @@ pub fn build_app(interactive_output: bool) -> Command {
                            control the output width."),
         )
         .arg(
+            Arg::new("flow")
+                .long("flow")
+                .overrides_with("flow")
+                .value_name("mode")
+                .value_parser(["auto", "gutter", "graph", "never"])
+                .default_value("auto")
+                .hide_default_value(true)
+                .help("Show control flow of assembly (*auto*, gutter, graph, never).")
+                .long_help(
+                    "Show the control flow of assembly code: x86 (Intel or AT&T syntax), \
+                     ARM and AArch64, as assembler source or disassembler output \
+                     (objdump, llvm-objdump, gdb, IDA listings). Possible values:\n  \
+                     * auto: jump arrows next to the code, for input detected as assembly (default)\n  \
+                     * gutter: jump arrows, also for input not detected as assembly\n  \
+                     * graph: one graph of boxed basic blocks per function\n  \
+                     * never: plain output",
+                ),
+        )
+        .arg(
             Arg::new("chop-long-lines")
                 .long("chop-long-lines")
                 .short('S')

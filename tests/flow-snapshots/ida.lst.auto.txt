@@ -1,0 +1,9 @@
+   1     .text:0000000000401000 sub_401000      proc near
+   2     .text:0000000000401000                 xor     eax, eax
+   3 ┌─► .text:0000000000401002 loc_401002:                             ; CODE X
+     │   REF: sub_401000+8j
+   4 │   .text:0000000000401002                 inc     eax
+   5 │   .text:0000000000401004                 cmp     eax, 10
+   6 └── .text:0000000000401007                 jl      short loc_401002
+   7     .text:0000000000401009                 retn
+   8     .text:0000000000401009 sub_401000      endp

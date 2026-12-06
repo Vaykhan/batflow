@@ -1,0 +1,14 @@
+   1         .syntax unified
+   2         .arm
+   3         .globl  max
+   4         .type   max,%function
+   5     max:
+   6         push    {r4, lr}
+   7         cmp r0, r1
+   8 ┌──     bge 1f
+   9 │       mov r0, r1
+  10 └─► 1:
+  11 ┌──     cbz r0, .Lzero
+  12 │       pop {r4, pc}
+  13 └─► .Lzero:
+  14         bl  abort

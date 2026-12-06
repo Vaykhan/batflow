@@ -72,6 +72,9 @@ pub struct Config<'a> {
     /// If and how text should be wrapped
     pub wrapping_mode: WrappingMode,
 
+    /// Whether to show control flow (jump arrows or block graphs) for assembly
+    pub flow: crate::FlowMode,
+
     /// Pager or STDOUT
     #[cfg(feature = "paging")]
     pub paging_mode: PagingMode,

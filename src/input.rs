@@ -308,6 +308,40 @@ impl<'a> InputReader<'a> {
         })
     }
 
+    /// Reads up to `max` lines (all remaining lines if `None`) ahead of printing.
+    /// Hand them back with `unread_lines` so that printing sees them again.
+    pub(crate) fn take_lines(&mut self, max: Option<usize>) -> io::Result<Vec<Vec<u8>>> {
+        let mut lines = Vec::new();
+        while max.is_none_or(|m| lines.len() < m) {
+            let mut buf = Vec::new();
+            if !self.read_line(&mut buf)? {
+                break;
+            }
+            lines.push(buf);
+        }
+        Ok(lines)
+    }
+
+    /// Puts lines read by `take_lines` back in front of the remaining input.
+    pub(crate) fn unread_lines(&mut self, lines: Vec<Vec<u8>>) {
+        if lines.is_empty() {
+            return;
+        }
+        let mut lines = lines.into_iter();
+        let first = lines.next().unwrap_or_default();
+        let mut data: Vec<u8> = lines.flatten().collect();
+        // `first_line` is consumed first, and callers check it to see whether
+        // the input is empty: the first unread line goes back there.
+        if !self.first_line.is_empty() {
+            let mut rest = std::mem::take(&mut self.first_line);
+            rest.append(&mut data);
+            data = rest;
+        }
+        self.first_line = first;
+        let rest = std::mem::replace(&mut self.inner, Box::new(io::empty()));
+        self.inner = Box::new(io::Cursor::new(data).chain(rest));
+    }
+
     pub(crate) fn read_line(&mut self, buf: &mut Vec<u8>) -> io::Result<bool> {
         if !self.first_line.is_empty() {
             buf.append(&mut self.first_line);

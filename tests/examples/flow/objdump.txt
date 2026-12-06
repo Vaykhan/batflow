@@ -1,0 +1,18 @@
+
+prog:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000001180 <classify>:
+    1180:	b8 ff ff ff ff       	mov    $0xffffffff,%eax
+    1185:	85 ff                	test   %edi,%edi
+    1187:	78 06                	js     118f <classify+0xf>
+    1189:	0f 95 c0             	setne  %al
+    118c:	0f b6 c0             	movzbl %al,%eax
+    118f:	c3                   	ret
+
+0000000000001190 <spin>:
+    1190:	83 ef 01             	sub    $0x1,%edi
+    1193:	75 fb                	jne    1190 <spin>
+    1195:	e9 e6 ff ff ff       	jmp    1180 <classify>

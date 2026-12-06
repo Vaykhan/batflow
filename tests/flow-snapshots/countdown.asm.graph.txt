@@ -1,0 +1,47 @@
+   1 ; count down and print
+   2 global _start
+   3 section .data
+   4 msg db "tick", 10
+   5 len equ $ - msg
+   6 section .text
+     _start  (6 blocks, 7 edges)
+              ┌────────────────┐
+              │ _start:        │
+              │     mov rbx, 5 │
+              └────────┬───────┘
+                       │
+                  ┌────┘     ┌─────────────┐
+                  ▼          ▼             │
+      ┌─────────────────────────────────┐  │
+      │ .loop:                          │  │
+      │     mov eax, 1          ; write │  │
+      │     mov edi, 1                  │  │
+      │     lea rsi, [rel msg]          │  │
+      │     mov edx, len                │  │
+      │     syscall                     │  │
+      │     dec rbx                     │  │
+      │     jnz .loop                   │  │
+      └───────────┬──────────┬──────────┘  │
+                  │          │             │
+                  └────┐     └─────────────┘
+                       ▼
+               ┌───────────────┐
+               │ test rax, rax │
+               │ js .fail      │
+               └─────┬────┬────┘
+                     │    │
+             ┌───────┘    └──────┐
+             ▼                   ▼
+     ┌──────────────┐   ┌────────────────┐
+     │ xor edi, edi │   │ .fail:         │
+     │ jmp .exit    │   │     mov edi, 1 │
+     └───────┬──────┘   └────────┬───────┘
+             │                   │
+             └──────┐     ┌──────┘
+                    ▼     ▼
+             ┌───────────────────┐
+             │ .exit:            │
+             │     mov eax, 60   │
+             │     syscall       │
+             └─ ↓ falls through ─┘
+

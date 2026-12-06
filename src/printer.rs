@@ -23,10 +23,13 @@ use crate::assets::{HighlightingAssets, SyntaxReferenceInSet};
 use crate::config::Config;
 #[cfg(feature = "git")]
 use crate::decorations::LineChangesDecoration;
-use crate::decorations::{Decoration, GridBorderDecoration, LineNumberDecoration};
+use crate::decorations::{
+    Decoration, FlowGutterDecoration, GridBorderDecoration, LineNumberDecoration,
+};
 #[cfg(feature = "git")]
 use crate::diff::LineChanges;
 use crate::error::*;
+use crate::flow::{self, FlowMode, FlowStyles, GraphStep, GraphView, Rendered, Spans};
 use crate::input::OpenedInput;
 use crate::line_range::{MaxBufferedLineNumber, RangeCheckResult};
 use crate::output::OutputHandle;
@@ -252,6 +255,11 @@ pub(crate) struct InteractivePrinter<'a> {
     strip_ansi: bool,
     sanitize: bool,
     strip_overstrike: bool,
+    /// 0-based index of the input line being printed, for the flow view.
+    pub(crate) flow_line: usize,
+    lines_seen: usize,
+    flow_graph: Option<GraphView>,
+    flow_styles: FlowStyles,
 }
 
 impl<'a> InteractivePrinter<'a> {
@@ -316,6 +324,7 @@ impl<'a> InteractivePrinter<'a> {
             || matches!(config.binary, BinaryBehavior::AsText))
             && (config.colored_output || config.strip_ansi == StripAnsiMode::Auto);
 
+        let mut syntax_name: Option<String> = None;
         let (is_plain_text, strip_overstrike, highlighter_from_set) = if needs_to_match_syntax {
             // Determine the type of syntax for highlighting
             const PLAIN_TEXT_SYNTAX: &str = "Plain Text";
@@ -328,7 +337,10 @@ impl<'a> InteractivePrinter<'a> {
                 &config.syntax_mapping,
             ) {
                 Ok(syntax_in_set) => (
-                    syntax_in_set.syntax.name == PLAIN_TEXT_SYNTAX,
+                    {
+                        syntax_name = Some(syntax_in_set.syntax.name.clone());
+                        syntax_in_set.syntax.name == PLAIN_TEXT_SYNTAX
+                    },
                     syntax_in_set.syntax.name == MANPAGE_SYNTAX
                         || syntax_in_set.syntax.name == COMMAND_HELP_SYNTAX,
                     Some(HighlighterFromSet::new(syntax_in_set, theme)),
@@ -352,7 +364,7 @@ impl<'a> InteractivePrinter<'a> {
         };
 
         // Determine when to strip ANSI sequences
-        let strip_ansi = match config.strip_ansi {
+        let mut strip_ansi = match config.strip_ansi {
             _ if config.show_nonprintable => false,
             StripAnsiMode::Always => true,
             StripAnsiMode::Auto if is_plain_text => false, // Plain text may already contain escape sequences.
@@ -361,6 +373,42 @@ impl<'a> InteractivePrinter<'a> {
         };
 
         let sanitize = config.sanitize && !config.show_nonprintable;
+
+        // Control flow view for assembly.
+        let flow_styles = if config.colored_output {
+            FlowStyles::colored(colors.grid)
+        } else {
+            FlowStyles::plain()
+        };
+        let mut highlighter_from_set = highlighter_from_set;
+        let mut flow_graph = None;
+        if let Some((analysis, line_count)) =
+            Self::analyze_flow(config, input, syntax_name.as_deref(), is_printing_binary)?
+        {
+            // Highlight with the syntax of the detected architecture, unless the
+            // user chose a language (plain text objdump output, x86 in a `.s` file).
+            let wanted = analysis.arch.syntax_name();
+            if config.language.is_none()
+                && highlighter_from_set.is_some()
+                && syntax_name.as_deref() != Some(wanted)
+            {
+                if let Some(syntax_in_set) = assets.find_syntax_by_name(wanted)? {
+                    highlighter_from_set = Some(HighlighterFromSet::new(syntax_in_set, theme));
+                }
+            }
+            // The input's own colours (`objdump --disassembler-color`) give way
+            // to highlighting.
+            if !config.show_nonprintable {
+                strip_ansi = true;
+            }
+            if config.flow == FlowMode::Graph {
+                flow_graph = Some(GraphView::new(analysis, line_count));
+            } else if let Some(gutter) =
+                flow::build_gutter(&analysis, line_count, &flow_styles, config.colored_output)
+            {
+                decorations.push(Box::new(FlowGutterDecoration::new(gutter)));
+            }
+        }
 
         Ok(InteractivePrinter {
             panel_width,
@@ -377,7 +425,201 @@ impl<'a> InteractivePrinter<'a> {
             strip_ansi,
             sanitize,
             strip_overstrike,
+            flow_line: 0,
+            lines_seen: 0,
+            flow_graph,
+            flow_styles,
         })
+    }
+
+    /// Reads the input ahead and builds its control flow, if it is assembly and
+    /// the flow view is enabled. Returns the analysis and the number of lines.
+    fn analyze_flow(
+        config: &Config,
+        input: &mut OpenedInput,
+        syntax_name: Option<&str>,
+        is_printing_binary: bool,
+    ) -> Result<Option<(flow::Analysis, usize)>> {
+        const SNIFF_LINES: usize = 64;
+        const MAX_LINES: usize = 1_000_000;
+
+        // Reading ahead needs the whole input: never wait on a person typing
+        // into a terminal, and skip empty input.
+        let typed = matches!(input.kind, crate::input::OpenedInputKind::StdIn)
+            && std::io::IsTerminal::is_terminal(&std::io::stdin());
+        if config.flow == FlowMode::Never
+            || is_printing_binary
+            || typed
+            || input.reader.first_line.is_empty()
+            || (config.unbuffered && !config.flow.is_explicit())
+        {
+            return Ok(None);
+        }
+        let trusted = syntax_name.is_some_and(flow::is_assembly_syntax);
+        let unknown = syntax_name.is_none_or(|n| n == "Plain Text");
+        if !trusted && !unknown && !config.flow.is_explicit() {
+            return Ok(None);
+        }
+
+        let content_type = input.reader.content_type;
+        let decode = |lines: &[Vec<u8>]| -> Vec<String> {
+            lines
+                .iter()
+                .enumerate()
+                .map(|(i, l)| {
+                    decode_line(content_type, i + 1, l)
+                        .trim_end_matches(['\r', '\n'])
+                        .to_string()
+                })
+                .collect()
+        };
+
+        let mut lines = input.reader.take_lines(Some(SNIFF_LINES))?;
+        if !trusted && !flow::sniff(&decode(&lines)) {
+            input.reader.unread_lines(lines);
+            return Ok(None);
+        }
+        let rest = input.reader.take_lines(Some(MAX_LINES))?;
+        let too_long = rest.len() == MAX_LINES;
+        lines.extend(rest);
+        let result = if too_long {
+            None
+        } else {
+            let line_count = lines.len();
+            flow::analyze(&decode(&lines), trusted).map(|a| (a, line_count))
+        };
+        input.reader.unread_lines(lines);
+        Ok(result)
+    }
+
+    /// Converts highlighted regions of `line` to spans for the graph view,
+    /// leaving out the byte range `hide` (a listing's raw bytes column).
+    fn flow_spans(
+        &self,
+        line: &str,
+        regions: &[(syntect::highlighting::Style, &str)],
+        hide: Option<(usize, usize)>,
+    ) -> Spans {
+        let base = line.as_ptr() as usize;
+        let mut cursor = 0;
+        let mut spans = Vec::with_capacity(regions.len());
+        for &(style, text) in regions {
+            let start = (text.as_ptr() as usize).wrapping_sub(base);
+            let text: Cow<str> = match hide {
+                Some((a, b)) if start <= line.len() && b <= line.len() => {
+                    let end = start + text.len();
+                    let keep = |from: usize, to: usize| -> &str {
+                        let (from, to) = (from.max(start), to.min(end));
+                        if from < to
+                            && text.is_char_boundary(from - start)
+                            && text.is_char_boundary(to - start)
+                        {
+                            &text[from - start..to - start]
+                        } else {
+                            ""
+                        }
+                    };
+                    Cow::Owned(format!("{}{}", keep(start, a), keep(b, end)))
+                }
+                _ => Cow::Borrowed(text),
+            };
+            let text = strip_ansi(text.trim_end_matches(['\r', '\n']));
+            let text = if self.config.tab_width > 0 {
+                expand_tabs(&text, self.config.tab_width, &mut cursor).into_owned()
+            } else {
+                text.replace('\t', "    ")
+            };
+            let text: String = text.chars().filter(|c| !c.is_control()).collect();
+            let style = if self.config.colored_output {
+                let mut s = Style {
+                    foreground: to_ansi_color(style.foreground, self.config.true_color),
+                    ..Style::default()
+                };
+                if style.font_style.contains(FontStyle::BOLD) {
+                    s = s.bold();
+                }
+                if style.font_style.contains(FontStyle::UNDERLINE) {
+                    s = s.underline();
+                }
+                if self.config.use_italic_text && style.font_style.contains(FontStyle::ITALIC) {
+                    s = s.italic();
+                }
+                s
+            } else {
+                Style::default()
+            };
+            spans.push((style, text));
+        }
+        spans
+    }
+
+    /// Prints the graph of function `fi` of the graph view.
+    fn print_flow_graph(&mut self, handle: &mut OutputHandle, fi: usize) -> Result<()> {
+        let prefix = if self.decorations.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "{} ",
+                self.decorations
+                    .iter()
+                    .map(|d| d.generate(0, true, self).text)
+                    .collect::<Vec<String>>()
+                    .join(" ")
+            )
+        };
+        let prefix_width: usize = self.decorations.iter().map(|d| d.width() + 1).sum();
+        let width = self.config.term_width.saturating_sub(prefix_width).max(20);
+        let styles = self.flow_styles;
+        let colored = self.config.colored_output;
+        let Some(graph) = self.flow_graph.as_mut() else {
+            return Ok(());
+        };
+        match graph.render(fi, &styles, colored, width) {
+            Rendered::Graph(rows) => {
+                if rows.is_empty() {
+                    return Ok(());
+                }
+                for row in rows {
+                    writeln!(handle, "{prefix}{row}")?;
+                }
+                writeln!(handle, "{}", prefix.trim_end())?;
+            }
+            Rendered::Text {
+                note,
+                first_line,
+                lines,
+            } => {
+                let note = if colored {
+                    styles.note.paint(note).to_string()
+                } else {
+                    note
+                };
+                writeln!(handle, "{prefix}{note}")?;
+                for (i, spans) in lines.iter().enumerate() {
+                    let line_prefix: Vec<String> = self
+                        .decorations
+                        .iter()
+                        .map(|d| d.generate(first_line + i + 1, false, self).text)
+                        .collect();
+                    let text: String = spans
+                        .iter()
+                        .map(|(style, text)| {
+                            if colored {
+                                style.paint(text.as_str()).to_string()
+                            } else {
+                                text.clone()
+                            }
+                        })
+                        .collect();
+                    if line_prefix.is_empty() {
+                        writeln!(handle, "{text}")?;
+                    } else {
+                        writeln!(handle, "{} {text}", line_prefix.join(" "))?;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     fn print_horizontal_line_term(
@@ -692,6 +934,11 @@ impl Printer for InteractivePrinter<'_> {
     }
 
     fn print_footer(&mut self, handle: &mut OutputHandle, _input: &OpenedInput) -> Result<()> {
+        // A function cut short by line ranges.
+        if let Some(fi) = self.flow_graph.as_ref().and_then(|g| g.unfinished()) {
+            self.print_flow_graph(handle, fi)?;
+        }
+
         // If input is empty and quiet_empty is enabled, skip footer
         if self.content_type.is_none() && self.config.quiet_empty {
             return Ok(());
@@ -752,6 +999,9 @@ impl Printer for InteractivePrinter<'_> {
         line_buffer: &[u8],
         max_buffered_line_number: MaxBufferedLineNumber,
     ) -> Result<()> {
+        self.flow_line = self.lines_seen;
+        self.lines_seen += 1;
+
         let line = if self.config.show_nonprintable {
             replace_nonprintable(
                 line_buffer,
@@ -790,8 +1040,50 @@ impl Printer for InteractivePrinter<'_> {
         };
 
         let regions = self.highlight_regions_for_line(&line)?;
+
+        // Graph view: lines inside functions are drawn as part of their graph.
+        if self
+            .flow_graph
+            .as_ref()
+            .is_some_and(|g| g.in_function(self.flow_line))
+        {
+            let hide = self
+                .flow_graph
+                .as_ref()
+                .and_then(|g| g.bytes_column(self.flow_line));
+            let spans = self.flow_spans(&line, &regions, hide);
+            let row = self.flow_line;
+            let step = self
+                .flow_graph
+                .as_mut()
+                .map(|g| g.step(row, !out_of_range, spans));
+            if let Some(GraphStep::Render(fi)) = step {
+                self.print_flow_graph(handle, fi)?;
+            }
+            return Ok(());
+        }
+
         if out_of_range {
             return Ok(());
+        }
+
+        if let Some(note) = self
+            .flow_graph
+            .as_ref()
+            .and_then(|g| g.note_at(self.flow_line))
+        {
+            let note = if self.config.colored_output {
+                self.flow_styles.note.paint(note).to_string()
+            } else {
+                note.to_string()
+            };
+            let prefix = " ".repeat(
+                self.decorations
+                    .iter()
+                    .map(|d| d.width() + 1)
+                    .sum::<usize>(),
+            );
+            writeln!(handle, "{prefix}{note}")?;
         }
 
         // Skip squeezed lines.
@@ -830,7 +1122,7 @@ impl Printer for InteractivePrinter<'_> {
             .filter(|_| highlight_this_line);
 
         // Line decorations.
-        if self.panel_width > 0 {
+        if !self.decorations.is_empty() {
             let display_line_number =
                 if self.config.number_nonblank && line.trim_end_matches(['\r', '\n']).is_empty() {
                     0
@@ -1011,7 +1303,7 @@ impl Printer for InteractivePrinter<'_> {
                                 if wraps {
                                     // Generate wrap padding if not already generated.
                                     if panel_wrap.is_none() {
-                                        panel_wrap = if self.panel_width > 0 {
+                                        panel_wrap = if !self.decorations.is_empty() {
                                             Some(format!(
                                                 "{} ",
                                                 self.decorations

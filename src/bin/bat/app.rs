@@ -24,7 +24,7 @@ use bat::{
     input::Input,
     line_range::{HighlightedLineRanges, LineRange, LineRanges},
     style::{StyleComponent, StyleComponents},
-    MappingTarget, NonprintableNotation, PagingMode, SyntaxMapping, WrappingMode,
+    FlowMode, MappingTarget, NonprintableNotation, PagingMode, SyntaxMapping, WrappingMode,
 };
 
 fn is_truecolor_terminal() -> bool {
@@ -395,6 +395,12 @@ impl App {
                 Some("no-printing") => BinaryBehavior::NoPrinting,
                 _ => unreachable!("other values for --binary are not allowed"),
             },
+            flow: match self.matches.get_one::<String>("flow").map(|s| s.as_str()) {
+                Some("gutter") => FlowMode::Gutter,
+                Some("graph") => FlowMode::Graph,
+                Some("never") => FlowMode::Never,
+                _ => FlowMode::Auto,
+            },
             wrapping_mode: {
                 if self.matches.get_flag("chop-long-lines") {
                     WrappingMode::NoWrapping(true)
@@ -437,6 +443,10 @@ impl App {
                     .map(|s| s.as_str())
                     == Some("always")
                 || self.matches.get_flag("force-colorization")
+                || matches!(
+                    self.matches.get_one::<String>("flow").map(|s| s.as_str()),
+                    Some("gutter") | Some("graph")
+                )
                 || self.number_from_cli
                 || self.number_nonblank_from_cli),
             tab_width: self

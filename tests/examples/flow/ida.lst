@@ -1,0 +1,8 @@
+.text:0000000000401000 sub_401000      proc near
+.text:0000000000401000                 xor     eax, eax
+.text:0000000000401002 loc_401002:                             ; CODE XREF: sub_401000+8j
+.text:0000000000401002                 inc     eax
+.text:0000000000401004                 cmp     eax, 10
+.text:0000000000401007                 jl      short loc_401002
+.text:0000000000401009                 retn
+.text:0000000000401009 sub_401000      endp

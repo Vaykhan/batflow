@@ -6273,3 +6273,112 @@ fn ignored_suffix_enables_first_line_detection() {
     // ...while the default (extension wins) stays plain and differs.
     assert_ne!(default, forced_bash);
 }
+
+// Control flow view (`--flow`)
+
+fn flow_output(file: &str, mode: &str) -> String {
+    let assert = bat()
+        .arg(format!("flow/{file}"))
+        .arg(format!("--flow={mode}"))
+        .arg("--decorations=always")
+        .arg("--style=numbers")
+        .arg("--color=never")
+        .arg("--terminal-width=80")
+        .assert()
+        .success();
+    String::from_utf8_lossy(&assert.get_output().stdout).into_owned()
+}
+
+#[test]
+fn flow_snapshots() {
+    for file in [
+        "countdown.asm",
+        "sum_att.s",
+        "switch_att.s",
+        "sum_arm64.s",
+        "max_arm32.s",
+        "objdump.txt",
+        "gdb.txt",
+        "ida.lst",
+    ] {
+        for mode in ["auto", "graph"] {
+            let snapshot = format!("flow-snapshots/{file}.{mode}.txt");
+            expect_test::expect_file![snapshot].assert_eq(&flow_output(file, mode));
+        }
+    }
+}
+
+#[test]
+fn flow_never_is_plain() {
+    bat()
+        .arg("flow/sum_arm64.s")
+        .arg("--flow=never")
+        .arg("--decorations=always")
+        .arg("--style=plain")
+        .arg("--color=never")
+        .assert()
+        .success()
+        .stdout(std::fs::read_to_string("tests/examples/flow/sum_arm64.s").unwrap());
+}
+
+#[test]
+fn flow_leaves_other_text_alone() {
+    for mode in ["auto", "gutter", "graph"] {
+        bat()
+            .arg("multiline.txt")
+            .arg(format!("--flow={mode}"))
+            .arg("--decorations=always")
+            .arg("--style=plain")
+            .arg("--color=never")
+            .assert()
+            .success()
+            .stdout(std::fs::read_to_string("tests/examples/multiline.txt").unwrap());
+    }
+}
+
+#[test]
+fn flow_detects_piped_disassembly() {
+    // objdump output arrives as plain text on stdin.
+    bat()
+        .arg("--decorations=always")
+        .arg("--style=plain")
+        .arg("--color=never")
+        .write_stdin(
+            "0000000000001190 <spin>:
+    1190:\t83 ef 01             \tsub    $0x1,%edi
+    1193:\t75 fb                \tjne    1190 <spin>
+    1195:\tc3                   \tret
+",
+        )
+        .assert()
+        .success()
+        .stdout(
+            "    0000000000001190 <spin>:
+┌─►     1190:\t83 ef 01             \tsub    $0x1,%edi
+└──     1193:\t75 fb                \tjne    1190 <spin>
+        1195:\tc3                   \tret
+",
+        );
+}
+
+#[test]
+fn flow_gutter_without_other_decorations() {
+    bat()
+        .arg("flow/sum_arm64.s")
+        .arg("--decorations=always")
+        .arg("--style=plain")
+        .arg("--color=never")
+        .arg("--line-range=9:14")
+        .assert()
+        .success()
+        .stdout(
+            // The arc of the `b.lt` on line 6 passes through on the left.
+            "│ ┌─► .LBB0_2:
+│ │   \tldr\tw9, [x0], #4
+│ │   \tsubs\tx8, x8, #1
+│ │   \tbic\tw9, w9, w9, asr #31
+│ │   \tadd\tw0, w9, w0
+│ └── \tb.ne\t.LBB0_2
+",
+        );
+}

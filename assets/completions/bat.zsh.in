@@ -35,6 +35,7 @@ _{{PROJECT_EXECUTABLE}}_main() {
         --diff-context='[specify lines of context around added/removed/modified lines when using `--diff`]:lines'
         --tabs='[set the tab width]:tab width [4]'
         --wrap='[specify the text-wrapping mode]:mode [auto]:(auto never character word)'
+        --flow='[show control flow of assembly]:mode [auto]:(auto gutter graph never)'
         '!(--wrap)'{-S,--chop-long-lines}
         --terminal-width='[explicitly set the width of the terminal instead of determining it automatically]:width'
         '(-n --number --diff --diff-context)'{-n,--number}'[show line numbers]'

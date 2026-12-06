@@ -1,0 +1,25 @@
+   1             .text
+   2             .globl  sum
+   3             .type   sum, @function
+   4         sum:
+   5             .cfi_startproc
+   6             testl   %esi, %esi
+   7 ┌──────     jle .L4
+   8 │           movslq  %esi, %rsi
+   9 │           leaq    (%rdi,%rsi,4), %rcx
+  10 │           xorl    %eax, %eax
+  11 │ ┌───► .L3:
+  12 │ │         movl    (%rdi), %edx
+  13 │ │         testl   %edx, %edx
+  14 │ │ ┌──     js  .L2
+  15 │ │ │       addl    %edx, %eax
+  16 │ │ └─► .L2:
+  17 │ │         addq    $4, %rdi
+  18 │ │         cmpq    %rcx, %rdi
+  19 │ └────     jne .L3
+  20 │           ret
+  21 └─────► .L4:
+  22             xorl    %eax, %eax
+  23             ret
+  24             .cfi_endproc
+  25             .size   sum, .-sum

@@ -71,6 +71,15 @@ Options:
           Specify the text-wrapping mode (*auto*, never, character, word). The '--terminal-width'
           option can be used in addition to control the output width.
 
+      --flow <mode>
+          Show the control flow of assembly code: x86 (Intel or AT&T syntax), ARM and AArch64, as
+          assembler source or disassembler output (objdump, llvm-objdump, gdb, IDA listings).
+          Possible values:
+            * auto: jump arrows next to the code, for input detected as assembly (default)
+            * gutter: jump arrows, also for input not detected as assembly
+            * graph: one graph of boxed basic blocks per function
+            * never: plain output
+
   -S, --chop-long-lines
           Truncate all lines longer than screen width. Alias for '--wrap=never'.
 

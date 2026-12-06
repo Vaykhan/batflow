@@ -32,6 +32,7 @@ pub mod controller;
 mod decorations;
 mod diff;
 pub mod error;
+pub(crate) mod flow;
 pub mod input;
 mod less;
 #[cfg(feature = "lessopen")]
@@ -53,6 +54,7 @@ pub mod theme;
 mod vscreen;
 pub(crate) mod wrapping;
 
+pub use flow::FlowMode;
 pub use nonprintable_notation::{BinaryBehavior, NonprintableNotation};
 pub use preprocessor::sanitize_for_terminal;
 pub use preprocessor::StripAnsiMode;

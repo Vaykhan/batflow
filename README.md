@@ -1,3 +1,127 @@
+# batflow
+
+**batflow** is a fork of [bat](https://github.com/sharkdp/bat) that draws the
+**control flow of assembly code**, the way IDA Pro and Ghidra do, right in your terminal.
+Everything else works exactly like `bat`.
+
+It understands:
+
+- **x86 / x86-64** in Intel and AT&T syntax, and **32-bit ARM** (A32/Thumb) and **AArch64**
+- **Assembler source**: GAS (`gcc -S`, `clang -S`), NASM/YASM, MASM
+- **Disassembler output**: GNU `objdump -d` and `llvm-objdump -d` (with or without raw bytes,
+  even with `--disassembler-color`), gdb `disassemble` (also `/r`), and IDA text listings
+
+Jumps are resolved through labels, local labels (`.L3`, NASM `.loop`, GAS `1f`/`1b`) and
+addresses. Indirect jumps through jump tables (`switch` statements) are followed, calls to
+functions that never return (`abort`, `__stack_chk_fail`, ...) end a block, and jumps out of a
+function are shown as tail calls. Functions come from symbols, `.type`/`global` declarations,
+`proc`/`endp`, and, in stripped binaries, from call targets (`sub_401000`), as in IDA.
+
+### Jump arrows (default)
+
+For files detected as assembly, and for disassembly piped in as plain text
+(`objdump -d prog | bat`), jump arrows are drawn next to the code. Conditional jumps are
+green, unconditional ones cyan.
+
+```
+   1             .text
+   2             .globl  sum
+   3             .type   sum, @function
+   4         sum:
+   5             .cfi_startproc
+   6             testl   %esi, %esi
+   7 ┌──────     jle .L4
+   8 │           movslq  %esi, %rsi
+   9 │           leaq    (%rdi,%rsi,4), %rcx
+  10 │           xorl    %eax, %eax
+  11 │ ┌───► .L3:
+  12 │ │         movl    (%rdi), %edx
+  13 │ │         testl   %edx, %edx
+  14 │ │ ┌──     js  .L2
+  15 │ │ │       addl    %edx, %eax
+  16 │ │ └─► .L2:
+  17 │ │         addq    $4, %rdi
+  18 │ │         cmpq    %rcx, %rdi
+  19 │ └────     jne .L3
+  20 │           ret
+  21 └─────► .L4:
+  22             xorl    %eax, %eax
+  23             ret
+  24             .cfi_endproc
+  25             .size   sum, .-sum
+```
+
+### Graph view: `--flow=graph`
+
+Each function becomes a graph of basic blocks. Taken branches are green, fall-through of a
+conditional branch red, other edges cyan. Loops run back up on the right. How a block leaves
+the function is noted on its border (`⇢ tail call`, `⇢ indirect`, `✕ abort`).
+
+```
+   1     .text
+   2     .globl  sum
+   3     .type   sum,@function
+     sum  (5 blocks, 5 edges)
+                   ┌─────────────────────┐
+                   │ sum:                │
+                   │     cmp w1, #1      │
+                   │     b.lt    .LBB0_4 │
+                   └───────┬──────┬──────┘
+                           │      │
+                    ┌──────┘      └─────┐
+                    ▼                   ▼
+             ┌─────────────┐   ┌─────────────────┐
+             │ mov w8, w1  │   │ .LBB0_4:        │
+             │ mov w0, wzr │   │     mov w0, wzr │
+             └──────┬──────┘   │     ret         │
+                    │          └─────────────────┘
+                    │
+               ┌────┘    ┌─────────────────────────┐
+               ▼         ▼                         │
+     ┌─────────────────────────────┐               │
+     │ .LBB0_2:                    │               │
+     │     ldr w9, [x0], #4        │               │
+     │     subs    x8, x8, #1      │               │
+     │     bic w9, w9, w9, asr #31 │               │
+     │     add w0, w9, w0          │               │
+     │     b.ne    .LBB0_2         │               │
+     └─────────┬─────────┬─────────┘               │
+               │         │                         │
+               └─────┐   └─────────────────────────┘
+                     ▼
+              ┌────────────┐
+              │ ret        │
+              └────────────┘
+```
+
+### Options
+
+| `--flow=` | |
+|---|---|
+| `auto` (default) | jump arrows for input detected as assembly |
+| `gutter` | jump arrows, also for files bat does not detect as assembly |
+| `graph` | one graph per function |
+| `never` | plain `bat` output |
+
+Put `--flow=graph` in your [config file](#configuration-file) to make it the default.
+Line ranges (`-r`), `--style`, themes and paging all work as usual.
+
+### Building
+
+```bash
+cargo install --path . --locked
+```
+
+This installs the `bat` binary into `~/.cargo/bin`. The flow view lives in
+[`src/flow/`](src/flow): line parsing (`parse.rs`), architectures and branch classes
+(`arch.rs`), control flow graphs (`cfg.rs`), and the two views (`gutter.rs`, `graph.rs`).
+
+---
+
+The rest of this README is bat's own.
+
+---
+
 <p align="center">
   <img src="doc/logo-header.svg" alt="bat - a cat clone with wings"><br>
   <a href="https://github.com/sharkdp/bat/actions?query=workflow%3ACICD"><img src="https://github.com/sharkdp/bat/workflows/CICD/badge.svg" alt="Build Status"></a>

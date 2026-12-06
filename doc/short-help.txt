@@ -29,6 +29,8 @@ Options:
           Set the tab width to T spaces.
       --wrap <mode>
           Specify the text-wrapping mode (*auto*, never, character, word).
+      --flow <mode>
+          Show control flow of assembly (*auto*, gutter, graph, never).
   -S, --chop-long-lines
           Truncate all lines longer than screen width. Alias for '--wrap=never'.
   -n, --number

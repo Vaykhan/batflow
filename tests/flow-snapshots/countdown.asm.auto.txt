@@ -1,0 +1,25 @@
+   1       ; count down and print
+   2       global _start
+   3       section .data
+   4       msg db "tick", 10
+   5       len equ $ - msg
+   6       section .text
+   7       _start:
+   8           mov rbx, 5
+   9   ┌─► .loop:
+  10   │       mov eax, 1          ; write
+  11   │       mov edi, 1
+  12   │       lea rsi, [rel msg]
+  13   │       mov edx, len
+  14   │       syscall
+  15   │       dec rbx
+  16   └──     jnz .loop
+  17           test rax, rax
+  18   ┌──     js .fail
+  19   │       xor edi, edi
+  20 ┌─┼──     jmp .exit
+  21 │ └─► .fail:
+  22 │         mov edi, 1
+  23 └───► .exit:
+  24           mov eax, 60
+  25           syscall

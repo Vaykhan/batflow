@@ -1,0 +1,18 @@
+   1           .text
+   2           .globl  sum
+   3           .type   sum,@function
+   4       sum:
+   5           cmp w1, #1
+   6 ┌────     b.lt    .LBB0_4
+   7 │         mov w8, w1
+   8 │         mov w0, wzr
+   9 │ ┌─► .LBB0_2:
+  10 │ │       ldr w9, [x0], #4
+  11 │ │       subs    x8, x8, #1
+  12 │ │       bic w9, w9, w9, asr #31
+  13 │ │       add w0, w9, w0
+  14 │ └──     b.ne    .LBB0_2
+  15 │         ret
+  16 └───► .LBB0_4:
+  17           mov w0, wzr
+  18           ret

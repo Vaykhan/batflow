@@ -1,0 +1,29 @@
+   1               .text
+   2               .globl  pick
+   3               .type   pick, @function
+   4           pick:
+   5               cmpl    $2, %edi
+   6 ┌────────     ja  .L2
+   7 │             leaq    .L4(%rip), %rdx
+   8 │             movslq  (%rdx,%rdi,4), %rax
+   9 │             addq    %rdx, %rax
+  10 │ ┌─┬─┬──     jmp *%rax
+  11 │ │ │ │       .section    .rodata
+  12 │ │ │ │       .align 4
+  13 │ │ │ │   .L4:
+  14 │ │ │ │       .long   .L6-.L4
+  15 │ │ │ │       .long   .L5-.L4
+  16 │ │ │ │       .long   .L3-.L4
+  17 │ │ │ │       .text
+  18 │ │ │ └─► .L6:
+  19 │ │ │         movl    $10, %eax
+  20 │ │ │         ret
+  21 │ │ └───► .L5:
+  22 │ │           movl    $20, %eax
+  23 │ │           ret
+  24 │ └─────► .L3:
+  25 │             movl    $30, %eax
+  26 │             ret
+  27 └───────► .L2:
+  28               subq    $8, %rsp
+  29               call    abort@PLT

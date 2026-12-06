@@ -107,6 +107,16 @@ can be used in addition to control the output width. In \fBword\fR mode, lines a
 whitespace boundaries. If a single word exceeds the terminal width, it falls back to
 character wrapping.
 .HP
+\fB\-\-flow\fR <mode>
+.IP
+Show the control flow of assembly code: x86 (Intel or AT&T syntax), ARM and AArch64, as
+assembler source or disassembler output (objdump, llvm\-objdump, gdb, IDA listings).
+Possible values: \fBauto\fR (default) draws jump arrows next to the code for input detected
+as assembly; \fBgutter\fR draws jump arrows also for input not detected as assembly;
+\fBgraph\fR draws one graph of boxed basic blocks per function, like the graph views of
+IDA and Ghidra; \fBnever\fR prints plain output. Conditional jumps are green when taken and
+red when not taken; unconditional jumps are cyan.
+.HP
 \fB\-S\fR, \fB\-\-chop\-long\-lines\fR
 .IP
 Truncate all lines longer than screen width. Alias for '\-\-wrap=never'.
