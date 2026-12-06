@@ -1989,7 +1989,7 @@ fn env_var_pager_value_bat() {
 #[test]
 fn env_var_bat_pager_value_bat() {
     bat()
-        .env("BAT_PAGER", "bat")
+        .env("BAT_PAGER", "bflow")
         .arg("--paging=always")
         .arg("test.txt")
         .assert()
@@ -2000,7 +2000,7 @@ fn env_var_bat_pager_value_bat() {
 #[test]
 fn pager_value_bat() {
     bat()
-        .arg("--pager=bat")
+        .arg("--pager=bflow")
         .arg("--paging=always")
         .arg("test.txt")
         .assert()
@@ -2398,7 +2398,7 @@ fn config_terminator_escape_options_keep_working() {
                     let expected = match option {
                         "--help" => "A cat(1) clone with syntax highlighting",
                         "-h" => "A cat(1) clone with wings",
-                        "--version" | "-V" => "bat ",
+                        "--version" | "-V" => "bflow ",
                         _ => "#### Software version",
                     };
                     assertion
@@ -2496,7 +2496,7 @@ fn version_works_with_invalid_config() {
         .arg("--version")
         .assert()
         .success()
-        .stdout(predicate::str::contains("bat "));
+        .stdout(predicate::str::contains("bflow "));
 
     // -V should also work
     bat_with_config()
@@ -2504,7 +2504,7 @@ fn version_works_with_invalid_config() {
         .arg("-V")
         .assert()
         .success()
-        .stdout(predicate::str::contains("bat "));
+        .stdout(predicate::str::contains("bflow "));
 }
 
 #[test]

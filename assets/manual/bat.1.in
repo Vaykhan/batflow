@@ -1,6 +1,6 @@
 .TH {{PROJECT_EXECUTABLE_UPPERCASE}} "1"
 .SH NAME
-{{PROJECT_EXECUTABLE}} \- a cat(1) clone with syntax highlighting and Git integration.
+{{PROJECT_EXECUTABLE}} \- a cat(1) clone with syntax highlighting, Git integration, and control flow views for assembly.
 .SH "USAGE"
 .IP "{{PROJECT_EXECUTABLE}} [OPTIONS] [FILE]..."
 .IP "{{PROJECT_EXECUTABLE}} cache [CACHE-OPTIONS] [--build|--clear]

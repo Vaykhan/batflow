@@ -20,7 +20,7 @@ impl BatProjectDirs {
         let cache_dir = if let Some(cache_dir) = env::var_os("BAT_CACHE_PATH").map(PathBuf::from) {
             cache_dir
         } else {
-            basedirs.cache_dir().join("bat")
+            basedirs.cache_dir().join("bflow")
         };
 
         // Checks whether or not `$BAT_CONFIG_DIR` exists. If it doesn't, set the config dir to our
@@ -29,7 +29,7 @@ impl BatProjectDirs {
         {
             config_dir
         } else {
-            basedirs.config_dir().join("bat")
+            basedirs.config_dir().join("bflow")
         };
 
         Some(BatProjectDirs {

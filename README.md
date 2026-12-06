@@ -2,7 +2,15 @@
 
 **batflow** is a fork of [bat](https://github.com/sharkdp/bat) that draws the
 **control flow of assembly code**, the way IDA Pro and Ghidra do, right in your terminal.
+Its command is **`bflow`**, so it installs next to an existing `bat` without replacing it.
 Everything else works exactly like `bat`.
+
+```bash
+bflow hello.s                      # jump arrows next to the code
+bflow --flow=graph hello.s         # one graph of basic blocks per function
+objdump -d ./prog | bflow          # disassembly piped in is detected too
+gdb -batch -ex 'disassemble main' ./prog | bflow --flow=graph
+```
 
 It understands:
 
@@ -20,7 +28,7 @@ function are shown as tail calls. Functions come from symbols, `.type`/`global` 
 ### Jump arrows (default)
 
 For files detected as assembly, and for disassembly piped in as plain text
-(`objdump -d prog | bat`), jump arrows are drawn next to the code. Conditional jumps are
+(`objdump -d prog | bflow`), jump arrows are drawn next to the code. Conditional jumps are
 green, unconditional ones cyan.
 
 ```
@@ -103,22 +111,58 @@ the function is noted on its border (`⇢ tail call`, `⇢ indirect`, `✕ abort
 | `graph` | one graph per function |
 | `never` | plain `bat` output |
 
-Put `--flow=graph` in your [config file](#configuration-file) to make it the default.
+Put `--flow=graph` in your config file to make it the default.
 Line ranges (`-r`), `--style`, themes and paging all work as usual.
 
-### Building
+### Installation
+
+You need a Rust toolchain (1.88 or newer, from [rustup](https://rustup.rs) or your
+distribution's `rust` package) and `git`.
 
 ```bash
+git clone https://github.com/Vaykhan/batflow
+cd batflow
 cargo install --path . --locked
 ```
 
-This installs the `bat` binary into `~/.cargo/bin`. The flow view lives in
-[`src/flow/`](src/flow): line parsing (`parse.rs`), architectures and branch classes
-(`arch.rs`), control flow graphs (`cfg.rs`), and the two views (`gutter.rs`, `graph.rs`).
+This builds a release binary and installs it as `~/.cargo/bin/bflow`. Make sure
+`~/.cargo/bin` is in your `PATH`, then check it with `bflow --version`.
+To update, run `git pull` and the `cargo install` line again; `cargo uninstall batflow`
+removes it.
+
+Shell completions are built into the binary:
+
+```bash
+bflow --completion zsh  > ~/.local/share/zsh/site-functions/_bflow   # zsh: that folder must be in fpath
+bflow --completion bash > ~/.local/share/bash-completion/completions/bflow
+bflow --completion fish > ~/.config/fish/completions/bflow.fish
+```
+
+### Configuration
+
+`bflow` keeps its own files, separate from `bat`'s:
+
+| | |
+|---|---|
+| config file | `~/.config/bflow/config` (create it with `bflow --generate-config-file`) |
+| system-wide config | `/etc/bflow/config` |
+| theme and syntax cache | `~/.cache/bflow` (`bflow cache --build`) |
+
+Environment variables keep bat's names (`BAT_THEME`, `BAT_STYLE`, `BAT_PAGER`,
+`BAT_CONFIG_PATH`, ...), so settings you have for `bat` apply to `bflow` too.
+
+### Source
+
+The flow view lives in [`src/flow/`](src/flow): line parsing (`parse.rs`), architectures and
+branch classes (`arch.rs`), control flow graphs (`cfg.rs`), and the two views (`gutter.rs`,
+`graph.rs`). Tests are in [`tests/examples/flow`](tests/examples/flow) and
+[`tests/flow-snapshots`](tests/flow-snapshots).
+
+batflow is distributed under bat's licenses, MIT or Apache-2.0.
 
 ---
 
-The rest of this README is bat's own.
+The rest of this README is bat's own. Where it says `bat`, the command is `bflow` here.
 
 ---
 

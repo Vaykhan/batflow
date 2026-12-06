@@ -1,17 +1,25 @@
 [package]
 authors = ["David Peter <mail@david-peter.de>"]
 categories = ["command-line-utilities"]
-description = "A cat(1) clone with wings."
-homepage = "https://github.com/sharkdp/bat"
+description = "A cat(1) clone with wings, and control flow graphs for assembly."
 license = "MIT OR Apache-2.0"
-name = "bat"
-repository = "https://github.com/sharkdp/bat"
+name = "batflow"
+repository = "https://github.com/Vaykhan/batflow"
 version = "0.27.0"
 exclude = ["assets/syntaxes/*", "assets/themes/*"]
 build = "build/main.rs"
 edition = '2021'
 # You are free to bump MSRV as soon as a reason for bumping emerges.
 rust-version = "1.88"
+autobins = false
+
+[lib]
+name = "bat"
+path = "src/lib.rs"
+
+[[bin]]
+name = "bflow"
+path = "src/bin/bat/main.rs"
 
 [features]
 default = ["application", "git"]

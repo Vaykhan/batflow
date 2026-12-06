@@ -1,7 +1,7 @@
-A cat(1) clone with wings.
+A cat(1) clone with wings, and control flow views for assembly.
 
-Usage: bat [OPTIONS] [FILE]...
-       bat <COMMAND>
+Usage: bflow [OPTIONS] [FILE]...
+       bflow <COMMAND>
 
 Arguments:
   [FILE]...  File(s) to print / concatenate. Use '-' for standard input.

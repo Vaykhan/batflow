@@ -1,7 +1,7 @@
-A cat(1) clone with syntax highlighting and Git integration.
+A cat(1) clone with syntax highlighting, Git integration, and control flow views for assembly.
 
-Usage: bat [OPTIONS] [FILE]...
-       bat <COMMAND>
+Usage: bflow [OPTIONS] [FILE]...
+       bflow <COMMAND>
 
 Arguments:
   [FILE]...

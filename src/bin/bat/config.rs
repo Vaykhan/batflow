@@ -16,7 +16,7 @@ pub fn system_config_file() -> PathBuf {
     let folder = option_env!("BAT_SYSTEM_CONFIG_PREFIX").unwrap_or(DEFAULT_SYSTEM_CONFIG_PREFIX);
     let mut path = PathBuf::from(folder);
 
-    path.push("bat");
+    path.push("bflow");
     path.push("config");
 
     path

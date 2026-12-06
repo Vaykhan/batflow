@@ -1,5 +1,5 @@
 use bat::style::StyleComponentList;
-use clap::{crate_name, crate_version, value_parser, Arg, ArgAction, ColorChoice, Command};
+use clap::{crate_version, value_parser, Arg, ArgAction, ColorChoice, Command};
 use once_cell::sync::Lazy;
 use std::env;
 use std::path::{Path, PathBuf};
@@ -25,7 +25,7 @@ pub fn build_app(interactive_output: bool) -> Command {
         ColorChoice::Never
     };
 
-    let mut app = Command::new(crate_name!())
+    let mut app = Command::new("bflow")
         .version(VERSION.as_str())
         .color(color_when)
         .hide_possible_values(true)
@@ -35,8 +35,10 @@ pub fn build_app(interactive_output: bool) -> Command {
         .disable_help_flag(true)
         .disable_version_flag(true)
         .max_term_width(100)
-        .about("A cat(1) clone with wings.")
-        .long_about("A cat(1) clone with syntax highlighting and Git integration.")
+        .about("A cat(1) clone with wings, and control flow views for assembly.")
+        .long_about(
+            "A cat(1) clone with syntax highlighting, Git integration, and control flow views for assembly.",
+        )
         .arg(
             Arg::new("FILE")
                 .help("File(s) to print / concatenate. Use '-' for standard input.")
