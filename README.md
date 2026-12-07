@@ -134,11 +134,28 @@ This builds a release binary and installs it as `~/.cargo/bin/bflow`. Make sure
 To update, run `git pull` and the `cargo install` line again; `cargo uninstall batflow`
 removes it.
 
-Shell completions are built into the binary:
+Shell completions are built into the binary. Write them where your shell looks for them,
+then open a new shell.
+
+**zsh**: the file must be in a folder on `fpath`, and that folder must be added *before*
+`compinit` runs:
+
+```zsh
+mkdir -p ~/.local/share/zsh/site-functions
+bflow --completion zsh > ~/.local/share/zsh/site-functions/_bflow
+# in ~/.zshrc, above `compinit` (with oh-my-zsh: above `source $ZSH/oh-my-zsh.sh`):
+fpath=(~/.local/share/zsh/site-functions $fpath)
+```
+
+If completion still does not appear, clear the cache: `rm -f ~/.zcompdump*` and start a new shell.
+
+**bash** (needs the `bash-completion` package) and **fish**:
 
 ```bash
-bflow --completion zsh  > ~/.local/share/zsh/site-functions/_bflow   # zsh: that folder must be in fpath
+mkdir -p ~/.local/share/bash-completion/completions
 bflow --completion bash > ~/.local/share/bash-completion/completions/bflow
+
+mkdir -p ~/.config/fish/completions
 bflow --completion fish > ~/.config/fish/completions/bflow.fish
 ```
 
