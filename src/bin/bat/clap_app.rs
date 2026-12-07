@@ -25,7 +25,7 @@ pub fn build_app(interactive_output: bool) -> Command {
         ColorChoice::Never
     };
 
-    let mut app = Command::new("bflow")
+    let mut app = Command::new("bat")
         .version(VERSION.as_str())
         .color(color_when)
         .hide_possible_values(true)

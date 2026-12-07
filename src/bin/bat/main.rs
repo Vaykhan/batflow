@@ -76,7 +76,7 @@ fn run_cache_subcommand(
         #[cfg(feature = "build-assets")]
         build_assets(matches, config_dir, cache_dir)?;
         #[cfg(not(feature = "build-assets"))]
-        writeln!(io::stdout(), "bflow has been built without the 'build-assets' feature. The 'cache --build' option is not available.")?;
+        writeln!(io::stdout(), "bat has been built without the 'build-assets' feature. The 'cache --build' option is not available.")?;
     } else if matches.get_flag("clear") {
         clear_assets(cache_dir)?;
     }
@@ -422,7 +422,7 @@ fn run() -> Result<bool> {
         #[cfg(feature = "bugreport")]
         invoke_bugreport(&app, cache_dir)?;
         #[cfg(not(feature = "bugreport"))]
-        writeln!(io::stdout(), "bflow has been built without the 'bugreport' feature. The '--diagnostic' option is not available.")?;
+        writeln!(io::stdout(), "bat has been built without the 'bugreport' feature. The '--diagnostic' option is not available.")?;
         return Ok(true);
     }
 

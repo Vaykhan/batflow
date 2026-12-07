@@ -13,7 +13,7 @@ pub fn gen_man_and_comp() -> anyhow::Result<()> {
     println!("cargo:rerun-if-env-changed=BAT_ASSETS_GEN_DIR");
 
     // Read environment variables.
-    let project_name = env::var("PROJECT_NAME").unwrap_or("bflow".into());
+    let project_name = env::var("PROJECT_NAME").unwrap_or("bat".into());
     let executable_name = env::var("PROJECT_EXECUTABLE").unwrap_or(project_name.clone());
     let executable_name_uppercase = executable_name.to_uppercase();
     let project_version = env::var("CARGO_PKG_VERSION")?;

@@ -2,14 +2,14 @@
 
 **batflow** is a fork of [bat](https://github.com/sharkdp/bat) that draws the
 **control flow of assembly code**, the way IDA Pro and Ghidra do, right in your terminal.
-Its command is **`bflow`**, so it installs next to an existing `bat` without replacing it.
+It installs as **`bat`**: a drop-in replacement that adds the flow views.
 Everything else works exactly like `bat`.
 
 ```bash
-bflow hello.s                      # jump arrows next to the code
-bflow --flow=graph hello.s         # one graph of basic blocks per function
-objdump -d ./prog | bflow          # disassembly piped in is detected too
-gdb -batch -ex 'disassemble main' ./prog | bflow --flow=graph
+bat hello.s                        # jump arrows next to the code
+bat --flow=graph hello.s           # one graph of basic blocks per function
+objdump -d ./prog | bat            # disassembly piped in is detected too
+gdb -batch -ex 'disassemble main' ./prog | bat --flow=graph
 ```
 
 It understands:
@@ -28,7 +28,7 @@ function are shown as tail calls. Functions come from symbols, `.type`/`global` 
 ### Jump arrows (default)
 
 For files detected as assembly, and for disassembly piped in as plain text
-(`objdump -d prog | bflow`), jump arrows are drawn next to the code. Conditional jumps are
+(`objdump -d prog | bat`), jump arrows are drawn next to the code. Conditional jumps are
 green, unconditional ones cyan.
 
 ```
@@ -115,7 +115,7 @@ sideways. If you set your own pager arguments (`BAT_PAGER`, `--pager`), include 
 | `graph` | one graph per function |
 | `never` | plain `bat` output |
 
-Put `--flow=graph` in your config file to make it the default.
+Put `--flow=graph` in your [config file](#configuration) to make it the default.
 Line ranges (`-r`), `--style`, themes and paging all work as usual.
 
 ### Installation
@@ -129,8 +129,11 @@ cd batflow
 cargo install --path . --locked
 ```
 
-This builds a release binary and installs it as `~/.cargo/bin/bflow`. Make sure
-`~/.cargo/bin` is in your `PATH`, then check it with `bflow --version`.
+This builds a release binary and installs it as `~/.cargo/bin/bat`. If bat is also installed
+from your distribution (`/usr/bin/bat`), the shell runs whichever comes first in `PATH`:
+either uninstall that package (`sudo pacman -R bat`, `sudo apt remove bat`, ...) or put
+`~/.cargo/bin` before `/usr/bin`, e.g. `export PATH="$HOME/.cargo/bin:$PATH"` in your shell's
+rc file. `which bat` should then print `~/.cargo/bin/bat`, and `bat --help` lists `--flow`.
 To update, run `git pull` and the `cargo install` line again; `cargo uninstall batflow`
 removes it.
 
@@ -142,7 +145,7 @@ then open a new shell.
 
 ```zsh
 mkdir -p ~/.local/share/zsh/site-functions
-bflow --completion zsh > ~/.local/share/zsh/site-functions/_bflow
+bat --completion zsh > ~/.local/share/zsh/site-functions/_bat
 # in ~/.zshrc, above `compinit` (with oh-my-zsh: above `source $ZSH/oh-my-zsh.sh`):
 fpath=(~/.local/share/zsh/site-functions $fpath)
 ```
@@ -153,24 +156,20 @@ If completion still does not appear, clear the cache: `rm -f ~/.zcompdump*` and 
 
 ```bash
 mkdir -p ~/.local/share/bash-completion/completions
-bflow --completion bash > ~/.local/share/bash-completion/completions/bflow
+bat --completion bash > ~/.local/share/bash-completion/completions/bat
 
 mkdir -p ~/.config/fish/completions
-bflow --completion fish > ~/.config/fish/completions/bflow.fish
+bat --completion fish > ~/.config/fish/completions/bat.fish
 ```
 
 ### Configuration
 
-`bflow` keeps its own files, separate from `bat`'s:
+Configuration works as in bat: `~/.config/bat/config` (create it with
+`bat --generate-config-file`), `/etc/bat/config`, and the `BAT_*` environment variables.
+Put `--flow=graph` there to make graphs the default.
 
-| | |
-|---|---|
-| config file | `~/.config/bflow/config` (create it with `bflow --generate-config-file`) |
-| system-wide config | `/etc/bflow/config` |
-| theme and syntax cache | `~/.cache/bflow` (`bflow cache --build`) |
-
-Environment variables keep bat's names (`BAT_THEME`, `BAT_STYLE`, `BAT_PAGER`,
-`BAT_CONFIG_PATH`, ...), so settings you have for `bat` apply to `bflow` too.
+If you built a theme or syntax cache with another bat version (`bat cache --build`), rebuild
+it with this one, or clear it with `bat cache --clear`.
 
 ### Source
 
@@ -183,7 +182,7 @@ batflow is distributed under bat's licenses, MIT or Apache-2.0.
 
 ---
 
-The rest of this README is bat's own. Where it says `bat`, the command is `bflow` here.
+The rest of this README is bat's own.
 
 ---
 
